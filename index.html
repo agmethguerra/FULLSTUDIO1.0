@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FullStudio - Software de Gestión para Salones de Belleza</title>
+  <meta name="description" content="Agenda citas, gestiona estilistas, controla tu caja y genera nóminas. La plataforma diseñada para salones de belleza colombianos." />
+  <link rel="shortcut icon" href="/src/assets/favicon.svg" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:   #ffffff;
+      --cream2:  #f8f9fa;
+      --cream3:  #dee2e6;
+      --muted:   #868e96;
+      --text:    #0a0a0a;
+      --text2:   #495057;
+      --accent:  #111111;
+      --accent2: #333333;
+      --dark:    #0a0a0a;
+      --display: 'Cormorant Garamond', Georgia, serif;
+      --body:    'Jost', system-ui, sans-serif;
+      --r: 10px;
+      --t: 0.2s ease;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--body); background: var(--cream); color: var(--text); overflow-x: hidden; }
+
+    /* ── NAV ── */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      height: 66px;
+      background: rgba(10,10,10,0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center;
+    }
+    .nav-inner {
+      width: 100%; max-width: 1200px; margin: 0 auto;
+      padding: 0 48px;
+      display: flex; align-items: center; gap: 48px;
+    }
+    .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+    .logo-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: var(--dark);
+      border: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-icon svg { display: block; }
+    .logo-text {
+      font-family: var(--display);
+      font-size: 1.45rem; font-weight: 500;
+      color: #ffffff; letter-spacing: 0.05em;
+    }
+    .logo-text em { font-style: italic; color: #ffffff; }
+    .nav-links { display: flex; gap: 32px; flex: 1; }
+    .nav-links a {
+      font-size: 0.8rem; font-weight: 400; letter-spacing: 0.05em;
+      color: rgba(255,255,255,0.42); text-decoration: none;
+      transition: color var(--t); text-transform: uppercase;
+    }
+    .nav-links a:hover { color: rgba(255,255,255,0.85); }
+    .nav-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+    .nav-login {
+      font-size: 0.8rem; color: rgba(255,255,255,0.48);
+      text-decoration: none; padding: 8px 16px;
+      border: 1px solid rgba(255,255,255,0.10); border-radius: var(--r);
+      transition: all var(--t);
+    }
+    .nav-login:hover { color: #ffffff; border-color: rgba(255,255,255,0.25); }
+    .nav-reg {
+      font-size: 0.82rem; font-weight: 500;
+      color: var(--dark); text-decoration: none; padding: 8px 20px;
+      background: #ffffff; border-radius: var(--r);
+      transition: all var(--t);
+    }
+    .nav-reg:hover { background: #f5f5f5; }
+    .nav-burger { display: none; flex-direction: column; gap: 5px; padding: 8px; }
+    .nav-burger span { width: 22px; height: 1.5px; background: #ffffff; border-radius: 2px; transition: all 0.3s; }
+    .nav-mobile {
+      display: none; flex-direction: column; gap: 14px;
+      padding: 20px 28px 24px;
+      background: rgba(26,20,16,0.98);
+      border-top: 1px solid rgba(232,196,176,0.1);
+    }
+    .nav-mobile.open { display: flex; }
+    .nav-mobile a { font-size: 0.95rem; color: rgba(255,255,255,0.65); text-decoration: none; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      padding: 120px 48px 80px;
+      max-width: 1200px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 64px;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--text2); font-weight: 500;
+      margin-bottom: 22px;
+    }
+    .hero-eyebrow::before, .hero-eyebrow::after {
+      content: ''; flex: 1; height: 1px; width: 28px; background: currentColor; opacity: 0.25;
+    }
+    .hero-title {
+      font-family: var(--display);
+      font-size: clamp(3.2rem, 5.5vw, 5.2rem);
+      line-height: 1.0;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      margin-bottom: 26px;
+      font-weight: 400;
+    }
+    .hero-title em { font-style: italic; color: var(--accent); }
+    .hero-sub {
+      font-size: 1rem; color: var(--text2); line-height: 1.75;
+      margin-bottom: 38px; max-width: 480px;
+    }
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 36px; }
+    .btn-cta {
+      font-family: var(--body); font-size: 0.88rem; font-weight: 500;
+      padding: 13px 28px; border-radius: var(--r); cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+      transition: all var(--t); letter-spacing: 0.03em;
+    }
+    .btn-cta-primary {
+      background: var(--accent); color: #fff;
+    }
+    .btn-cta-primary:hover { background: var(--accent2); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(17,17,17,0.3); }
+    .btn-cta-outline {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--cream3);
+    }
+    .btn-cta-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .hero-trust {
+      display: flex; gap: 22px; flex-wrap: wrap;
+      font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em;
+    }
+    .hero-trust span { display: flex; align-items: center; gap: 5px; }
+    .hero-trust i { color: var(--accent); font-size: 0.85rem; }
+
+    /* Hero preview card */
+    .hero-visual { display: flex; justify-content: center; align-items: center; }
+    .preview-wrap {
+      background: var(--cream2);
+      border: 1px solid var(--cream3);
+      border-radius: 24px; overflow: hidden;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.08), 0 0 0 1px var(--cream3);
+    }
+    .preview-topbar {
+      background: #0a0a0a; padding: 12px 18px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .preview-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .preview-title { margin-left: auto; font-family: var(--display); font-size: 0.95rem; color: #ffffff; letter-spacing: 0.06em; font-style: italic; }
+    .preview-body { padding: 20px; }
+    .preview-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .preview-kpi {
+      background: #fff; border: 1px solid var(--cream3);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .preview-kpi-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+    .preview-kpi-val { font-family: var(--display); font-size: 1.5rem; font-weight: 600; color: var(--text); }
+    .preview-kpi-sub { font-size: 0.7rem; color: var(--accent); margin-top: 2px; }
+    .preview-list-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+    .preview-apt {
+      background: #fff; border: 1px solid var(--cream3); border-radius: 10px;
+      padding: 11px 14px; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .preview-apt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .preview-apt-info { flex: 1; min-width: 0; }
+    .preview-apt-name { font-size: 0.82rem; font-weight: 500; color: var(--text); }
+    .preview-apt-detail { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
+    .preview-apt-time { font-size: 0.78rem; color: var(--text2); font-weight: 500; white-space: nowrap; }
+    .preview-badge {
+      display: inline-block; font-size: 0.65rem; font-weight: 600;
+      padding: 3px 9px; border-radius: 99px; letter-spacing: 0.04em;
+      background: rgba(17,17,17,0.08); color: var(--accent);
+    }
+
+    /* ── FEATURES ── */
+    .features {
+      padding: 96px 48px;
+      background: #f8f9fa;
+      border-top: 1px solid #dee2e6;
+    }
+    .section-eyebrow {
+      text-align: center; font-size: 0.72rem; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--text2); font-weight: 500; margin-bottom: 14px;
+    }
+    .section-title {
+      text-align: center;
+      font-family: var(--display);
+      font-size: clamp(2.2rem, 4vw, 3.2rem);
+      font-weight: 400; letter-spacing: 0.02em;
+      color: var(--text); margin-bottom: 14px; line-height: 1.1;
+    }
+    .section-title em { font-style: italic; color: var(--accent); }
+    .section-sub {
+      text-align: center; font-size: 0.95rem; color: var(--text2);
+      max-width: 540px; margin: 0 auto 52px; line-height: 1.7;
+    }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 24px; max-width: 1100px; margin: 0 auto;
+    }
+    .feature-card {
+      background: #fff; border: 1px solid var(--cream3);
+      border-radius: 16px; padding: 28px 26px;
+      transition: all var(--t);
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.07); }
+    .feature-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: rgba(17,17,17,0.07);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; color: var(--accent); margin-bottom: 18px;
+    }
+    .feature-title { font-family: var(--display); font-size: 1.3rem; font-weight: 500; margin-bottom: 10px; letter-spacing: 0.02em; }
+    .feature-desc { font-size: 0.87rem; color: var(--text2); line-height: 1.7; }
+
+    /* ── HOW ── */
+    .how { padding: 96px 48px; max-width: 1000px; margin: 0 auto; }
+    .steps { display: flex; flex-direction: column; gap: 0; margin-top: 48px; position: relative; }
+    .steps::before {
+      content: ''; position: absolute; left: 22px; top: 32px; bottom: 32px;
+      width: 1px; background: #dee2e6;
+    }
+    .step { display: flex; gap: 28px; align-items: flex-start; padding: 20px 0; position: relative; }
+    .step-num {
+      width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+      background: #fff; border: 1px solid var(--cream3);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--display); font-size: 1.3rem; color: var(--text);
+      position: relative; z-index: 1;
+    }
+    .step-content { padding-top: 8px; }
+    .step-title { font-family: var(--display); font-size: 1.25rem; font-weight: 500; margin-bottom: 7px; }
+    .step-desc { font-size: 0.87rem; color: var(--text2); line-height: 1.7; }
+
+    /* ── PRICING ── */
+    .pricing { padding: 96px 48px; background: var(--dark); }
+    .pricing .section-title { color: #ffffff; }
+    .pricing .section-title em { color: #ffffff; }
+    .pricing .section-eyebrow { color: #ffffff; }
+    .pricing .section-sub { color: rgba(255,255,255,0.45); }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 20px; max-width: 960px; margin: 0 auto;
+    }
+    .plan-card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px; padding: 32px 28px;
+      transition: all var(--t);
+    }
+    .plan-card:hover { background: rgba(255,255,255,0.07); }
+    .plan-card.featured {
+      border-color: var(--accent);
+      background: rgba(17,17,17,0.05);
+    }
+    .plan-badge {
+      display: inline-block; font-size: 0.65rem; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      background: var(--accent); color: #fff;
+      padding: 4px 11px; border-radius: 99px; margin-bottom: 18px;
+    }
+    .plan-name { font-family: var(--display); font-size: 1.5rem; color: #ffffff; margin-bottom: 6px; font-style: italic; }
+    .plan-price { font-family: var(--display); font-size: 2.6rem; color: #ffffff; line-height: 1; margin-bottom: 4px; }
+    .plan-period { font-size: 0.78rem; color: rgba(255,255,255,0.4); margin-bottom: 22px; }
+    .plan-features { list-style: none; display: flex; flex-direction: column; gap: 11px; margin-bottom: 26px; }
+    .plan-features li { font-size: 0.84rem; color: rgba(255,255,255,0.6); display: flex; align-items: center; gap: 9px; }
+    .plan-features li i { color: rgba(255,255,255,0.7); font-size: 0.85rem; flex-shrink: 0; }
+    .plan-cta {
+      display: block; width: 100%; padding: 11px; border-radius: var(--r);
+      text-align: center; font-size: 0.88rem; font-weight: 500;
+      text-decoration: none; cursor: pointer; border: none; font-family: var(--body);
+      transition: all var(--t);
+    }
+    .plan-cta-outline {
+      border: 1px solid rgba(255,255,255,0.12); color: #ffffff; background: transparent;
+    }
+    .plan-cta-outline:hover { border-color: var(--accent); color: #ffffff; }
+    .plan-cta-filled { background: var(--accent); color: #fff; }
+    .plan-cta-filled:hover { background: var(--accent2); }
+
+    /* ── CONTACT ── */
+    .contact { padding: 80px 48px; max-width: 640px; margin: 0 auto; text-align: center; }
+
+    /* ── FOOTER ── */
+    .footer {
+      padding: 32px 48px;
+      background: var(--dark);
+      border-top: 1px solid rgba(232,196,176,0.08);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .footer-brand { font-family: var(--display); font-size: 1.15rem; color: rgba(255,255,255,0.6); letter-spacing: 0.05em; font-style: italic; }
+    .footer-copy { font-size: 0.78rem; color: rgba(255,255,255,0.3); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 100px 24px 60px; gap: 48px; }
+      .hero-visual { order: -1; }
+      .features-grid { grid-template-columns: 1fr; }
+      .pricing-grid { grid-template-columns: 1fr; }
+      .features, .how, .pricing, .contact { padding: 64px 24px; }
+      .nav-inner { padding: 0 24px; }
+      .nav-links { display: none; }
+      .nav-burger { display: flex; }
+      .footer { flex-direction: column; text-align: center; padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="8" fill="#0a0a0a"/><text x="5" y="25" font-family="Georgia,serif" font-size="17" fill="#ffffff">FS</text></svg>
+      </div>
+      <span class="logo-text">Full<em>Studio</em></span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">Funciones</a>
+      <a href="#how">Cómo funciona</a>
+      <a href="#pricing">Planes</a>
+      <a href="#contact">Contacto</a>
+    </div>
+    <div class="nav-actions">
+      <a href="/src/pages/login.html" class="nav-login">Ingresar</a>
+      <a href="/src/pages/register.html" class="nav-reg">Registrar salón</a>
+    </div>
+    <button class="nav-burger" id="navBurger" aria-label="Menú">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+<div class="nav-mobile" id="navMobile">
+  <a href="#features">Funciones</a>
+  <a href="#how">Cómo funciona</a>
+  <a href="#pricing">Planes</a>
+  <a href="#contact">Contacto</a>
+  <a href="/src/pages/login.html">Ingresar</a>
+  <a href="/src/pages/register.html" style="color:#ffffff;font-weight:500">Registrar salón →</a>
+</div>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Para salones de belleza</div>
+    <h1 class="hero-title">
+      Gestiona tu salón<br>
+      con <em>elegancia</em><br>
+      y precisión
+    </h1>
+    <p class="hero-sub">
+      Agenda citas, administra estilistas, controla tu caja diaria y genera nóminas. Todo en una sola plataforma diseñada para salones de belleza colombianos.
+    </p>
+    <div class="hero-actions">
+      <a href="/src/pages/register.html" class="btn-cta btn-cta-primary">
+        <i class="bi bi-stars"></i> Comenzar gratis
+      </a>
+      <a href="#features" class="btn-cta btn-cta-outline">
+        Ver funciones
+      </a>
+    </div>
+    <div class="hero-trust">
+      <span><i class="bi bi-check2"></i> Sin tarjeta de crédito</span>
+      <span><i class="bi bi-check2"></i> 14 días gratis</span>
+      <span><i class="bi bi-check2"></i> Cancela cuando quieras</span>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="preview-wrap">
+      <div class="preview-topbar">
+        <div class="preview-dot" style="background:#ffffff;opacity:0.4"></div>
+        <div class="preview-dot" style="background:#ffffff;opacity:0.25;margin-left:4px"></div>
+        <div class="preview-dot" style="background:#ffffff;opacity:0.15;margin-left:4px"></div>
+        <span class="preview-title">FullStudio</span>
+      </div>
+      <div class="preview-body">
+        <div class="preview-kpis">
+          <div class="preview-kpi">
+            <div class="preview-kpi-label">Citas hoy</div>
+            <div class="preview-kpi-val">14</div>
+            <div class="preview-kpi-sub">↑ 3 más que ayer</div>
+          </div>
+          <div class="preview-kpi">
+            <div class="preview-kpi-label">Ingresos</div>
+            <div class="preview-kpi-val">$482k</div>
+            <div class="preview-kpi-sub">↑ 12% esta semana</div>
+          </div>
+          <div class="preview-kpi">
+            <div class="preview-kpi-label">Estilistas</div>
+            <div class="preview-kpi-val">4</div>
+            <div class="preview-kpi-sub">Activas hoy</div>
+          </div>
+          <div class="preview-kpi">
+            <div class="preview-kpi-label">Clientas</div>
+            <div class="preview-kpi-val">128</div>
+            <div class="preview-kpi-sub">En base de datos</div>
+          </div>
+        </div>
+        <div class="preview-list-label">Próximas citas</div>
+        <div class="preview-apt">
+          <div class="preview-apt-dot" style="background:#111111"></div>
+          <div class="preview-apt-info">
+            <div class="preview-apt-name">Laura Quintero</div>
+            <div class="preview-apt-detail">Colorimetría · Valentina R.</div>
+          </div>
+          <div>
+            <div class="preview-apt-time">10:00 a.m.</div>
+            <div class="preview-badge">Confirmada</div>
+          </div>
+        </div>
+        <div class="preview-apt">
+          <div class="preview-apt-dot" style="background:#ced4da"></div>
+          <div class="preview-apt-info">
+            <div class="preview-apt-name">Sofía Medina</div>
+            <div class="preview-apt-detail">Corte y peinado · Andrea S.</div>
+          </div>
+          <div>
+            <div class="preview-apt-time">11:30 a.m.</div>
+            <div class="preview-badge" style="background:rgba(47,158,68,0.1);color:#2f9e44">Online</div>
+          </div>
+        </div>
+        <div class="preview-apt">
+          <div class="preview-apt-dot" style="background:#ced4da"></div>
+          <div class="preview-apt-info">
+            <div class="preview-apt-name">Isabella Moreno</div>
+            <div class="preview-apt-detail">Manicure y pedicure · Camila P.</div>
+          </div>
+          <div>
+            <div class="preview-apt-time">2:00 p.m.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="section-eyebrow">Todo lo que necesitas</div>
+  <h2 class="section-title">Una plataforma para<br><em>todo tu salón</em></h2>
+  <p class="section-sub">Desde el agendamiento hasta las nóminas, FullStudio centraliza la operación de tu negocio.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-calendar-heart"></i></div>
+      <div class="feature-title">Agenda inteligente</div>
+      <p class="feature-desc">Tus clientas agendan desde un link público, sin necesidad de llamar. Ves todo en tiempo real.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-cash-stack"></i></div>
+      <div class="feature-title">Control de caja</div>
+      <p class="feature-desc">Registra ingresos y gastos diarios. Cierra tu caja con un clic y genera reportes detallados.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-people"></i></div>
+      <div class="feature-title">Gestión de estilistas</div>
+      <p class="feature-desc">Administra tu equipo, define horarios y genera nóminas automáticas por comisión.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-bar-chart-line"></i></div>
+      <div class="feature-title">Reportes financieros</div>
+      <p class="feature-desc">Visualiza tus ingresos por período, servicio o estilista. Exporta en PDF con tu identidad.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-whatsapp"></i></div>
+      <div class="feature-title">Notificaciones WhatsApp</div>
+      <p class="feature-desc">Cada cita agendada genera un mensaje listo para enviar. La comunicación más directa.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><i class="bi bi-shield-check"></i></div>
+      <div class="feature-title">Datos seguros</div>
+      <p class="feature-desc">Firebase como backend. Tus datos cifrados y disponibles en cualquier dispositivo, siempre.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="how" id="how">
+  <div class="section-eyebrow">Proceso simple</div>
+  <h2 class="section-title">En tres pasos<br><em>tu salón digital</em></h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-title">Registra tu salón</div>
+        <p class="step-desc">Crea tu cuenta en minutos. Configura tus estilistas, servicios y horarios de atención desde el panel.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-title">Comparte tu link de citas</div>
+        <p class="step-desc">Tus clientas reservan su turno directamente desde el link público. Sin apps, sin fricción.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-title">Gestiona y crece</div>
+        <p class="step-desc">Monitorea tu agenda, cierra tu caja y paga nóminas. Todo en un solo lugar, en tiempo real.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="section-eyebrow">Planes</div>
+  <h2 class="section-title">Elige el plan<br><em>para tu salón</em></h2>
+  <p class="section-sub">Sin costos ocultos. Empieza gratis y escala cuando lo necesites.</p>
+  <div class="pricing-grid">
+    <div class="plan-card">
+      <div class="plan-name">Trial</div>
+      <div class="plan-price">$0</div>
+      <div class="plan-period">14 días sin límite</div>
+      <ul class="plan-features">
+        <li><i class="bi bi-check2"></i>Hasta 2 estilistas</li>
+        <li><i class="bi bi-check2"></i>Agenda de citas</li>
+        <li><i class="bi bi-check2"></i>Link público de booking</li>
+        <li><i class="bi bi-check2"></i>Control de caja básico</li>
+      </ul>
+      <a href="/src/pages/register.html" class="plan-cta plan-cta-outline">Comenzar gratis</a>
+    </div>
+    <div class="plan-card featured">
+      <div class="plan-badge">Más popular</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$79k</div>
+      <div class="plan-period">COP / mes</div>
+      <ul class="plan-features">
+        <li><i class="bi bi-check2"></i>Estilistas ilimitadas</li>
+        <li><i class="bi bi-check2"></i>Agenda en tiempo real</li>
+        <li><i class="bi bi-check2"></i>Nóminas y reportes PDF</li>
+        <li><i class="bi bi-check2"></i>Notificaciones WhatsApp</li>
+        <li><i class="bi bi-check2"></i>Historial de clientas</li>
+      </ul>
+      <a href="/src/pages/register.html" class="plan-cta plan-cta-filled">Activar Pro</a>
+    </div>
+    <div class="plan-card">
+      <div class="plan-name">Enterprise</div>
+      <div class="plan-price">$199k</div>
+      <div class="plan-period">COP / mes</div>
+      <ul class="plan-features">
+        <li><i class="bi bi-check2"></i>Multi-sede</li>
+        <li><i class="bi bi-check2"></i>Todo lo de Pro</li>
+        <li><i class="bi bi-check2"></i>Soporte prioritario</li>
+        <li><i class="bi bi-check2"></i>Personalización de marca</li>
+      </ul>
+      <a href="#contact" class="plan-cta plan-cta-outline">Contactar</a>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact" id="contact">
+  <div class="section-eyebrow">Contacto</div>
+  <h2 class="section-title" style="margin-bottom:14px">¿Tienes <em>preguntas</em>?</h2>
+  <p style="font-size:0.95rem;color:var(--text2);line-height:1.7;margin-bottom:32px">
+    Escríbenos y te respondemos en menos de 24 horas. También puedes escribirnos por WhatsApp para una demo personalizada.
+  </p>
+  <a href="https://wa.me/573000000000" target="_blank"
+     class="btn-cta btn-cta-primary" style="justify-content:center;width:fit-content;margin:0 auto">
+    <i class="bi bi-whatsapp"></i> Escribir por WhatsApp
+  </a>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-brand">FullStudio</div>
+  <div class="footer-copy">© 2025 FullStudio · Todos los derechos reservados</div>
+</footer>
+
+<script>
+  document.getElementById('navBurger').addEventListener('click', () => {
+    document.getElementById('navMobile').classList.toggle('open');
+  });
+</script>
+</body>
+</html>

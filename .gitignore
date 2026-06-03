@@ -1,0 +1,16 @@
+# Firebase credentials — NO subir al repositorio
+src/firebase/config.js
+
+# macOS
+.DS_Store
+__MACOSX/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Node (si se añade build en el futuro)
+node_modules/
+dist/

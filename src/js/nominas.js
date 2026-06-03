@@ -1,0 +1,392 @@
+// FullStudio — Módulo de Nóminas por Estilista
+
+let nominasBarbershopId = null;
+let _nominaItems        = [];
+let _nominaEstilistaNombre = '';
+let _nominaDesde        = '';
+let _nominaHasta        = '';
+let _nominaPorcentaje   = 50;
+let _nominaTotal        = 0;
+let _nominaTotalEstilista = 0;
+
+function initNominas(barbershopId) {
+  nominasBarbershopId = barbershopId;
+
+  // Fechas por defecto: mes actual
+  const now  = new Date();
+  const pad  = n => String(n).padStart(2,'0');
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  document.getElementById('nominaDesde').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-01`;
+  document.getElementById('nominaHasta').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(lastDay)}`;
+
+  cargarEstilistasSelect();
+
+  document.getElementById('nominaPreviewBtn').addEventListener('click', previsualizarNomina);
+  document.getElementById('nominaPdfBtn').addEventListener('click', generarNominaPDF);
+
+  // Validaciones de input
+  document.getElementById('nominaPorcentaje').addEventListener('input', e => {
+    let v = parseInt(e.target.value);
+    if (v < 1)   e.target.value = 1;
+    if (v > 100) e.target.value = 100;
+  });
+
+  // Verificar plan
+  const planEl = document.getElementById('nominasPlanBadge');
+  if (!canExportPDF() && planEl) {
+    planEl.innerHTML = `<span class="badge badge-muted"><i class="bi bi-lock" style="margin-right:4px"></i>Solo Plan Pro</span>`;
+  }
+}
+
+// ─── Cargar estilistas en el select ─────────────────────────────────────────────
+async function cargarEstilistasSelect() {
+  try {
+    const snap = await db.collection('employees')
+      .where('barbershopId', '==', nominasBarbershopId)
+      .orderBy('name')
+      .get();
+
+    const sel = document.getElementById('nominaEstilistaSelect');
+    if (snap.empty) {
+      sel.innerHTML = '<option value="">No hay estilistas registrados</option>';
+      return;
+    }
+    sel.innerHTML = '<option value="">— Selecciona una estilista —</option>' +
+      snap.docs.map(d => `<option value="${d.id}">${escHtml(d.data().name)}${d.data().active ? '' : ' (baja)'}</option>`).join('');
+  } catch(err) {
+    console.error('Error cargando estilistas:', err);
+  }
+}
+
+// ─── Previsualizar nómina ─────────────────────────────────────────────────────
+async function previsualizarNomina() {
+  const estilistaId   = document.getElementById('nominaEstilistaSelect').value;
+  const desde       = document.getElementById('nominaDesde').value;
+  const hasta       = document.getElementById('nominaHasta').value;
+  const porcentaje  = parseInt(document.getElementById('nominaPorcentaje').value) || 50;
+  const msgEl       = document.getElementById('nominaMsg');
+
+  // Validaciones
+  if (!estilistaId) { Toast.error('Selecciona una estilista.'); return; }
+  if (!desde || !hasta) { Toast.error('Selecciona el período.'); return; }
+  if (new Date(desde) > new Date(hasta)) { Toast.error('La fecha "Desde" no puede ser mayor que "Hasta".'); return; }
+  if (porcentaje < 1 || porcentaje > 100) { Toast.error('El porcentaje debe estar entre 1% y 100%.'); return; }
+
+  const btn = document.getElementById('nominaPreviewBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader" style="width:14px;height:14px;border-width:2px"></span> Cargando...';
+  msgEl.textContent = '';
+
+  try {
+    // Nombre dla estilista
+    const barSnap = await db.collection('employees').doc(estilistaId).get();
+    _nominaEstilistaNombre = barSnap.exists ? barSnap.data().name : 'Estilista';
+
+    // Rango: desde 00:00:00 del día "desde" hasta 00:00:00 del día siguiente al "hasta"
+    const startDate = new Date(desde + 'T00:00:00');
+    const endDate   = new Date(hasta  + 'T00:00:00');
+    endDate.setDate(endDate.getDate() + 1); // 00:00 del día siguiente
+
+    // Buscar citas completadas dla estilista en ese período
+    const snap = await db.collection('appointments')
+      .where('barbershopId', '==', nominasBarbershopId)
+      .where('employeeId',   '==', estilistaId)
+      .where('status',       '==', 'completed')
+      .where('date',         '>=', startDate)
+      .where('date',         '<',  endDate)
+      .orderBy('date', 'asc')
+      .get();
+
+    _nominaItems       = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    _nominaDesde       = desde;
+    _nominaHasta       = hasta;
+    _nominaPorcentaje  = porcentaje;
+
+    // Calcular totales
+    _nominaTotal        = _nominaItems.reduce((s, d) => s + (d.servicePrice || 0), 0);
+    _nominaTotalEstilista = Math.round(_nominaTotal * (porcentaje / 100));
+
+    // Render previsualización
+    document.getElementById('nominaPreviewSection').style.display = 'block';
+    document.getElementById('nominaPreviewTitle').innerHTML =
+      `<i class="bi bi-table" style="margin-right:6px"></i>
+       Nómina de <strong>${escHtml(_nominaEstilistaNombre)}</strong> —
+       <span style="color:var(--muted);font-weight:400">${formatDateShort(desde)} al ${formatDateShort(hasta)}</span>`;
+
+    if (_nominaItems.length === 0) {
+      document.getElementById('nominaPreviewBody').innerHTML =
+        '<div class="empty-state"><i class="bi bi-stars empty-icon"></i><p>No hay citas completadas en este período para esta estilista.</p></div>';
+      document.getElementById('nominaTotalesBar').innerHTML = '';
+      document.getElementById('nominaPdfBtn').disabled = true;
+      document.getElementById('nominaResumenBadge').innerHTML = '';
+    } else {
+      renderNominaPreview();
+      const puedeGenerarPDF = canExportPDF();
+      document.getElementById('nominaPdfBtn').disabled = !puedeGenerarPDF;
+      if (!puedeGenerarPDF) {
+        document.getElementById('nominaPdfBtn').title = 'Requiere Plan Pro para generar PDF';
+        document.getElementById('nominaPdfBtn').innerHTML = '<i class="bi bi-lock"></i> Generar PDF (Pro)';
+      } else {
+        document.getElementById('nominaPdfBtn').title = '';
+        document.getElementById('nominaPdfBtn').innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Generar PDF';
+      }
+      document.getElementById('nominaResumenBadge').innerHTML =
+        `<span class="badge badge-success">${_nominaItems.length} servicio${_nominaItems.length!==1?'s':''}</span>`;
+    }
+
+    // Scroll hacia la previsualización
+    document.getElementById('nominaPreviewSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch(err) {
+    console.error('Error cargando nómina:', err);
+    msgEl.textContent = 'Error al cargar los datos. Verifica los índices de Firestore.';
+    msgEl.style.color = 'var(--danger)';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-eye"></i> Previsualizar';
+  }
+}
+
+// ─── Render tabla previsualización ────────────────────────────────────────────
+function renderNominaPreview() {
+  const porcentajeEstilista = _nominaPorcentaje;
+  const porcentajeCasa    = 100 - porcentajeEstilista;
+
+  const rows = _nominaItems.map((d, i) => {
+    const fecha     = d.date?.toDate ? d.date.toDate() : new Date(d.date);
+    const precio    = d.servicePrice || 0;
+    const ganancia  = Math.round(precio * (porcentajeEstilista / 100));
+    return `<tr class="${i % 2 === 0 ? '' : ''}">
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">
+        ${fecha.toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'})}
+        <span style="color:var(--muted);font-size:0.75rem;display:block">
+          ${fecha.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}
+        </span>
+      </td>
+      <td><strong>${escHtml(d.clientName || '—')}</strong></td>
+      <td>${escHtml(d.serviceName || '—')}</td>
+      <td style="text-align:right;font-weight:600">${formatCOP(precio)}</td>
+      <td style="text-align:right;color:var(--success);font-weight:700">${formatCOP(ganancia)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('nominaPreviewBody').innerHTML = `
+    <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha / Hora</th>
+          <th>Cliente</th>
+          <th>Servicio</th>
+          <th style="text-align:right">Precio servicio</th>
+          <th style="text-align:right">Ganancia estilista (${porcentajeEstilista}%)</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>`;
+
+  document.getElementById('nominaTotalesBar').innerHTML = `
+    <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:center">
+      <div>
+        <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;font-weight:600">
+          Total facturado
+        </div>
+        <div style="font-size:1.3rem;font-weight:700">${formatCOP(_nominaTotal)}</div>
+      </div>
+      <div>
+        <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;font-weight:600">
+          Casa (${porcentajeCasa}%)
+        </div>
+        <div style="font-size:1.3rem;font-weight:700;color:var(--accent)">
+          ${formatCOP(Math.round(_nominaTotal * (porcentajeCasa / 100)))}
+        </div>
+      </div>
+      <div style="background:rgba(47,158,68,0.08);border:1px solid rgba(47,158,68,0.2);
+                  border-radius:var(--radius);padding:12px 20px">
+        <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;font-weight:600">
+          A pagar a ${escHtml(_nominaEstilistaNombre)} (${_nominaPorcentaje}%)
+        </div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--success)">${formatCOP(_nominaTotalEstilista)}</div>
+      </div>
+    </div>`;
+}
+
+// ─── Generar PDF de nómina ────────────────────────────────────────────────────
+function generarNominaPDF() {
+  if (!canExportPDF()) {
+    Toast.error('Generar PDF de nóminas requiere Plan Pro. Actualiza tu plan en la sección Suscripción.');
+    return;
+  }
+  if (!_nominaItems || _nominaItems.length === 0) {
+    Toast.error('Primero previsualiza la nómina.');
+    return;
+  }
+
+  const shopName       = getShopName();
+  const factNum        = `NOM-${Date.now().toString().slice(-6)}`;
+  const fechaEmision   = new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'});
+  const periodoStr     = `${formatDateShort(_nominaDesde)} — ${formatDateShort(_nominaHasta)}`;
+  const porcentajeCasa = 100 - _nominaPorcentaje;
+  const totalCasa      = Math.round(_nominaTotal * (porcentajeCasa / 100));
+
+  // Tabla detallada: cada servicio como una fila Concepto / Monto
+  const filas = _nominaItems.map((d, i) => {
+    const fecha    = d.date?.toDate ? d.date.toDate() : new Date(d.date);
+    const precio   = d.servicePrice || 0;
+    const fStr     = fecha.toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'});
+    const hStr     = fecha.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+    const concepto = `${(d.serviceName||'Servicio').replace(/</g,'&lt;')} — ${(d.clientName||'—').replace(/</g,'&lt;')} · ${fStr} ${hStr}`;
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${concepto}</td>
+      <td class="money">${formatCOP(precio)}</td>
+    </tr>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<title>Nómina ${factNum} — ${_nominaEstilistaNombre.replace(/</g,'&lt;')}</title>
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Helvetica Neue',Arial,sans-serif; background:#fff; color:#111; font-size:13px; }
+  .page { max-width:760px; margin:0 auto; padding:48px 48px 64px; }
+
+  /* ── Encabezado ── */
+  .hd { display:flex; justify-content:space-between; align-items:flex-start;
+        padding-bottom:18px; margin-bottom:28px; border-bottom:2px solid #111; }
+  .brand-name { font-size:1.6rem; font-weight:900; letter-spacing:0.06em; color:#111; line-height:1; }
+  .brand-sub  { font-size:0.68rem; letter-spacing:0.16em; text-transform:uppercase; color:#555; margin-top:4px; }
+  .hd-right   { text-align:right; }
+  .doc-titulo { font-size:1.4rem; font-weight:800; color:#111; letter-spacing:0.04em; }
+  .doc-meta   { font-size:0.78rem; color:#555; margin-top:5px; line-height:1.7; }
+
+  /* ── Bloque de info ── */
+  .info-block { border:1px solid #ccc; padding:14px 18px; margin-bottom:20px;
+                display:flex; gap:32px; flex-wrap:wrap; }
+  .info-item label { font-size:0.63rem; text-transform:uppercase; letter-spacing:0.12em;
+                     color:#777; font-weight:600; display:block; margin-bottom:2px; }
+  .info-item span  { font-size:0.9rem; font-weight:600; color:#111; }
+
+  /* ── Datos dla estilista ── */
+  .estilista-block { border:1px solid #ccc; padding:12px 18px; margin-bottom:28px;
+                   display:flex; justify-content:space-between; align-items:center; }
+  .estilista-nombre { font-size:1rem; font-weight:800; color:#111; }
+  .estilista-sub    { font-size:0.78rem; color:#555; margin-top:2px; }
+  .comision-txt   { font-size:0.85rem; font-weight:700; color:#111; }
+
+  /* ── Tabla ── */
+  table { width:100%; border-collapse:collapse; margin-bottom:0; }
+  th { padding:9px 12px; text-align:left; font-size:0.67rem; text-transform:uppercase;
+       letter-spacing:0.08em; color:#111; font-weight:700;
+       border-top:2px solid #111; border-bottom:1px solid #111; }
+  td { padding:9px 12px; border-bottom:1px solid #ddd; color:#222; vertical-align:top; }
+  .money { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+  /* ── Filas de totales ── */
+  .subtotal-row td { border-top:1px solid #aaa; border-bottom:none;
+                     padding:9px 12px; font-size:0.88rem; color:#333; }
+  .subtotal-row .money { font-weight:600; }
+  .total-row td   { border-top:2px solid #111; border-bottom:none;
+                    padding:11px 12px; font-weight:700; font-size:0.95rem; color:#111; }
+  .total-row .money { font-size:1.1rem; }
+
+  /* ── Firma ── */
+  .firma-wrap { display:flex; justify-content:flex-end; margin-top:44px; }
+  .firma-line { border-top:1px solid #555; width:220px; text-align:center;
+                padding-top:7px; font-size:0.75rem; color:#444; }
+
+  /* ── Footer ── */
+  .footer { margin-top:40px; padding-top:14px; border-top:1px solid #bbb;
+            display:flex; justify-content:space-between; font-size:0.7rem; color:#777; line-height:1.6; }
+
+  @media print {
+    .page { padding:24px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hd">
+    <div>
+      <div class="brand-name" style="font-family:Georgia,serif;font-weight:400;font-style:italic;font-size:1.6rem;color:#0a0a0a;letter-spacing:0.05em">FullStudio</div>
+      <div class="brand-sub">Software para Salones de Belleza</div>
+    </div>
+    <div class="hd-right">
+      <div class="doc-titulo">LIQUIDACIÓN DE NÓMINA</div>
+      <div class="doc-meta">
+        N° ${factNum}<br>
+        Emitida: ${fechaEmision}
+      </div>
+    </div>
+  </div>
+
+  <div class="info-block">
+    <div class="info-item"><label>Negocio</label><span>${shopName.replace(/</g,'&lt;')}</span></div>
+    <div class="info-item"><label>Período</label><span>${periodoStr}</span></div>
+    <div class="info-item"><label>Servicios</label><span>${_nominaItems.length}</span></div>
+  </div>
+
+  <div class="estilista-block">
+    <div>
+      <div class="estilista-nombre">${_nominaEstilistaNombre.replace(/</g,'&lt;')}</div>
+      <div class="estilista-sub">Estilista · ${periodoStr}</div>
+    </div>
+    <div class="comision-txt">Comisión: ${_nominaPorcentaje}% estilista / ${porcentajeCasa}% casa</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:32px">#</th>
+        <th>Concepto</th>
+        <th style="text-align:right">Monto</th>
+      </tr>
+    </thead>
+    <tbody>${filas}</tbody>
+    <tfoot>
+      <tr class="subtotal-row">
+        <td colspan="2">Subtotal bruto</td>
+        <td class="money">${formatCOP(_nominaTotal)}</td>
+      </tr>
+      <tr class="subtotal-row">
+        <td colspan="2">Para la casa (${porcentajeCasa}%)</td>
+        <td class="money">${formatCOP(totalCasa)}</td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2">TOTAL A PAGAR — ${_nominaEstilistaNombre.replace(/</g,'&lt;')}</td>
+        <td class="money">${formatCOP(_nominaTotalEstilista)}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="firma-wrap">
+    <div class="firma-line">
+      Firma y recibido conforme<br>
+      <strong>${_nominaEstilistaNombre.replace(/</g,'&lt;')}</strong>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>FullStudio · fullstudio.com</span>
+    <span>Período: ${periodoStr} · Comisión: ${_nominaPorcentaje}%</span>
+  </div>
+
+</div>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank', 'width=920,height=720');
+  win.document.write(html);
+  win.document.close();
+  win.onload = () => setTimeout(() => win.print(), 350);
+  Toast.success('PDF de nómina generado ✓ — usa "Guardar como PDF" en el diálogo de impresión');
+}
+
+function escHtml(str) {
+  if (!str) return '—';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
