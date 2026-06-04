@@ -8,11 +8,11 @@ const FAQS = [
   { q:'¿Puedo tener varias sucursales?', a:'El plan Empresa incluye gestión multi-sucursal. Contáctanos para cotizar.' }
 ];
 
-let _barbershopSub = null;
+let _salonSub = null;
 
-function initSuscripcion(barbershopData) {
-  _barbershopSub = barbershopData;
-  renderPlanActual(barbershopData);
+function initSuscripcion(salonData) {
+  _salonSub = salonData;
+  renderPlanActual(salonData);
   renderFAQ();
   document.getElementById('payBtnPro')?.addEventListener('click', () => iniciarPago('pro'));
   document.getElementById('contactarVentasBtn')?.addEventListener('click', contactarVentas);

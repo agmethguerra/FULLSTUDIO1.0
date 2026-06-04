@@ -2,12 +2,12 @@
 
 let cajaActiva    = null;
 let cajaId        = null;
-let cajaBarbershopId = null;
+let cajaSalonId = null;
 let movType       = 'ingreso';
 let _cajaTxCache  = [];   // transacciones en memoria — evita re-query al cerrar
 
-function initCaja(barbershopId) {
-  cajaBarbershopId = barbershopId;
+function initCaja(salonId) {
+  cajaSalonId = salonId;
   subscribeCajaAbierta();
 
   document.getElementById('abrirCajaBtn').addEventListener('click', () => {
@@ -45,7 +45,7 @@ function subscribeCajaAbierta() {
   const today    = new Date();
   const startDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const unsub = db.collection('cash_registers')
-    .where('barbershopId', '==', cajaBarbershopId)
+    .where('salonId', '==', cajaSalonId)
     .where('status', '==', 'open')
     .where('openedAt', '>=', startDay)
     .limit(1)
@@ -98,7 +98,7 @@ async function abrirCaja() {
   btn.disabled = true; btn.innerHTML = '<span class="loader" style="width:14px;height:14px;border-width:2px"></span> Abriendo...';
   try {
     await db.collection('cash_registers').add({
-      barbershopId: cajaBarbershopId, openingBalance: saldo,
+      salonId: cajaSalonId, openingBalance: saldo,
       ingresos: 0, egresos: 0, status: 'open', notes: obs,
       openedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -316,7 +316,7 @@ async function registrarMovimiento() {
   btn.disabled = true; btn.innerHTML = '<span class="loader" style="width:14px;height:14px;border-width:2px"></span> Guardando...';
   try {
     await db.collection('transactions').add({
-      barbershopId: cajaBarbershopId, cashRegisterId: cajaId,
+      salonId: cajaSalonId, cashRegisterId: cajaId,
       type: movType, amount: monto, concept: concepto,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -350,7 +350,7 @@ function subscribeTransacciones() {
   // cancela el listener anterior — perdiendo snapshots en tránsito.
   if (RealtimeManager._listeners['transacciones']) return;
   const unsub = db.collection('transactions')
-    .where('barbershopId', '==', cajaBarbershopId)
+    .where('salonId', '==', cajaSalonId)
     .where('cashRegisterId', '==', cajaId)
     .orderBy('createdAt', 'desc')
     .onSnapshot(snap => {

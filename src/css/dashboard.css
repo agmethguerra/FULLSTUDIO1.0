@@ -41,7 +41,10 @@
 }
 /* .logo-icon is now an inline SVG — no CSS needed */
 .logo-text {
-  font-weight: 700;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 1.4rem; font-weight: 700;
+      color: var(--white); line-height: 1;
+      letter-spacing: 0.01em;
 }
 .sidebar-shop {
   margin-top: 12px;

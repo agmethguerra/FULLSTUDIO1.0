@@ -5,7 +5,7 @@ let _editingId   = null;
 
 // Guard: solo superadmin
 requireAuth(async (user) => {
-  const ud = await BarbershopService.getUserData(user.uid);
+  const ud = await SalonService.getUserData(user.uid);
   if (!ud || ud.role !== 'superadmin') {
     window.location.href = '/src/pages/dashboard.html';
     return;
@@ -62,7 +62,7 @@ function closeModal(id) { document.getElementById(id)?.classList.remove('open');
 
 // ─── NEGOCIOS ─────────────────────────────────────────────────────────────────
 function subscribeNegocios() {
-  db.collection('barbershops').orderBy('createdAt','desc')
+  db.collection('salons').orderBy('createdAt','desc')
     .onSnapshot(async snap => {
       // Enriquecer cada negocio con el email/teléfono del owner
       const negocios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -300,7 +300,7 @@ async function renovarRapido(id, plan) {
   const vence = new Date();
   vence.setDate(hoy.getDate() + 30);
   try {
-    await db.collection('barbershops').doc(id).update({
+    await db.collection('salons').doc(id).update({
       plan: plan === 'trial' ? 'pro' : plan,
       planActiveAt:   hoy,
       planExpiresAt:  vence,
@@ -352,7 +352,7 @@ async function guardarNegocio() {
       update.planExpiresAt = new Date(expira + 'T00:00:00');
     }
 
-    await db.collection('barbershops').doc(_editingId).update(update);
+    await db.collection('salons').doc(_editingId).update(update);
     closeModal('modalNegocio');
 
     // Mensaje informativo según estado
@@ -389,14 +389,14 @@ async function loadUsuarios() {
       <td><strong>${escHtml(d.displayName||'—')}</strong></td>
       <td>${escHtml(d.email||'—')}</td>
       <td><span style="color:${roleColor};font-weight:600">${d.role||'—'}</span></td>
-      <td><code style="font-size:0.75rem">${d.barbershopId||'—'}</code></td>
+      <td><code style="font-size:0.75rem">${d.salonId||'—'}</code></td>
       <td>${d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString('es-CO') : '—'}</td>
     </tr>`;
   }).join('');
   document.getElementById('adminUsuariosList').innerHTML = `
     <div class="table-responsive">
     <table>
-      <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>BarbershopId</th><th>Creado</th></tr></thead>
+      <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>SalonId</th><th>Creado</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     </div>`;
@@ -404,15 +404,15 @@ async function loadUsuarios() {
 
 // ─── PLANES ───────────────────────────────────────────────────────────────────
 async function cambiarPlan() {
-  const bsId = document.getElementById('planBarbershopId').value.trim();
+  const salonDocId = document.getElementById('planSalonId').value.trim();
   const plan  = document.getElementById('planNuevo').value;
   const msgEl = document.getElementById('planMsgResult');
-  if (!bsId) { msgEl.textContent='Ingresa el ID del negocio.'; msgEl.style.color='var(--danger)'; return; }
+  if (!salonDocId) { msgEl.textContent='Ingresa el ID del negocio.'; msgEl.style.color='var(--danger)'; return; }
   try {
     const planData = PLANS[plan];
     const expira = new Date();
     expira.setDate(expira.getDate() + (planData?.durationDays || 14));
-    await db.collection('barbershops').doc(bsId).update({
+    await db.collection('salons').doc(salonDocId).update({
       plan, planExpiresAt: expira,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -458,8 +458,8 @@ async function seedDemo() {
       return;
     }
     const demoUser = snap.docs[0];
-    const bsId     = demoUser.data().barbershopId;
-    if (!bsId) { msgEl.textContent = 'El usuario demo no tiene barbershopId.'; msgEl.style.color='var(--danger)'; return; }
+    const salonDocId     = demoUser.data().salonId;
+    if (!salonDocId) { msgEl.textContent = 'El usuario demo no tiene salonId.'; msgEl.style.color='var(--danger)'; return; }
 
     const batch = db.batch();
     const now   = firebase.firestore.FieldValue.serverTimestamp();
@@ -471,7 +471,7 @@ async function seedDemo() {
     servicios.forEach((name,i) => {
       const ref = db.collection('services').doc();
       srvIds.push(ref.id);
-      batch.set(ref, { barbershopId:bsId, name, price:precios[i], duration:30, active:true, createdAt:now });
+      batch.set(ref, { salonId:salonDocId, name, price:precios[i], duration:30, active:true, createdAt:now });
     });
 
     // Estilistas demo
@@ -480,21 +480,21 @@ async function seedDemo() {
     estilistas.forEach(name => {
       const ref = db.collection('employees').doc();
       barIds.push(ref.id);
-      batch.set(ref, { barbershopId:bsId, name, phone:'3001234567', specialty:'Fades y degradados', role:'barber', active:true, createdAt:now });
+      batch.set(ref, { salonId:salonDocId, name, phone:'3001234567', specialty:'Fades y degradados', role:'barber', active:true, createdAt:now });
     });
 
     // Clientes demo
     const clientes = ['Juan Pérez','Luis García','Carlos Vargas','Pedro Martínez','Sebastián López'];
     clientes.forEach(name => {
       const ref = db.collection('customers').doc();
-      batch.set(ref, { barbershopId:bsId, name, phone:'3009876543', notes:'Cliente frecuente', visits:3, createdAt:now });
+      batch.set(ref, { salonId:salonDocId, name, phone:'3009876543', notes:'Cliente frecuente', visits:3, createdAt:now });
     });
 
     await batch.commit();
 
     // Caja del día
     const cajaRef = await db.collection('cash_registers').add({
-      barbershopId:bsId, openingBalance:150000, ingresos:0, egresos:0,
+      salonId:salonDocId, openingBalance:150000, ingresos:0, egresos:0,
       status:'open', notes:'Caja demo', openedAt:new Date()
     });
     // Transacciones demo
@@ -502,14 +502,14 @@ async function seedDemo() {
     [['Corte + barba - Miguel',45000,'ingreso'],['Fade - Andrés',35000,'ingreso'],
      ['Compra de insumos',25000,'egreso'],['Corte clásico',25000,'ingreso']].forEach(([concept,amount,type]) => {
       const ref = db.collection('transactions').doc();
-      txBatch.set(ref, { barbershopId:bsId, cashRegisterId:cajaRef.id, type, amount, concept, createdAt:new Date() });
+      txBatch.set(ref, { salonId:salonDocId, cashRegisterId:cajaRef.id, type, amount, concept, createdAt:new Date() });
     });
     await txBatch.commit();
     await db.collection('cash_registers').doc(cajaRef.id).update({ ingresos:105000, egresos:25000 });
 
     // Plan demo
     const expDemo = new Date(); expDemo.setFullYear(expDemo.getFullYear()+10);
-    await db.collection('barbershops').doc(bsId).update({ plan:'demo', planExpiresAt:expDemo });
+    await db.collection('salons').doc(salonDocId).update({ plan:'demo', planExpiresAt:expDemo });
 
     msgEl.textContent = '✓ Datos demo cargados correctamente.';
     msgEl.style.color = 'var(--success)';
@@ -530,11 +530,11 @@ async function clearDemo() {
   try {
     const snap = await db.collection('users').where('email','==','demo@fullstudio.com').limit(1).get();
     if (snap.empty) { msgEl.textContent='Usuario demo no encontrado.'; msgEl.style.color='var(--danger)'; return; }
-    const bsId = snap.docs[0].data().barbershopId;
-    if (!bsId) return;
+    const salonDocId = snap.docs[0].data().salonId;
+    if (!salonDocId) return;
     const cols = ['employees','services','customers','transactions','cash_registers','appointments'];
     for (const col of cols) {
-      const s = await db.collection(col).where('barbershopId','==',bsId).get();
+      const s = await db.collection(col).where('salonId','==',salonDocId).get();
       const b = db.batch();
       s.docs.forEach(d => b.delete(d.ref));
       await b.commit();

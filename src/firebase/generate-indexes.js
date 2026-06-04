@@ -27,18 +27,18 @@
     // ── TRANSACTIONS ──────────────────────────────────────────────────────────
     {
       col: 'transactions',
-      desc: 'Caja: transacciones por barbershopId + cashRegisterId (tiempo real)',
+      desc: 'Caja: transacciones por salonId + cashRegisterId (tiempo real)',
       fields: [
-        { field: 'barbershopId',   order: 'ASCENDING' },
+        { field: 'salonId',   order: 'ASCENDING' },
         { field: 'cashRegisterId', order: 'ASCENDING' },
         { field: 'createdAt',      order: 'DESCENDING' }
       ]
     },
     {
       col: 'transactions',
-      desc: 'Dashboard KPI + Reportes: ingresos por barbershopId + type + createdAt DESC',
+      desc: 'Dashboard KPI + Reportes: ingresos por salonId + type + createdAt DESC',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'type',         order: 'ASCENDING' },
         { field: 'createdAt',    order: 'DESCENDING' }
       ]
@@ -47,7 +47,7 @@
       col: 'transactions',
       desc: 'Reportes factura: ingresos por período (createdAt ASC)',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'type',         order: 'ASCENDING' },
         { field: 'createdAt',    order: 'ASCENDING' }
       ]
@@ -56,9 +56,9 @@
     // ── CASH_REGISTERS ────────────────────────────────────────────────────────
     {
       col: 'cash_registers',
-      desc: 'Caja: caja abierta hoy (barbershopId + status + openedAt)',
+      desc: 'Caja: caja abierta hoy (salonId + status + openedAt)',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'status',       order: 'ASCENDING' },
         { field: 'openedAt',     order: 'ASCENDING' }
       ]
@@ -67,9 +67,9 @@
     // ── APPOINTMENTS ─────────────────────────────────────────────────────────
     {
       col: 'appointments',
-      desc: 'Citas: agenda próxima por barbershopId + date ASC',
+      desc: 'Citas: agenda próxima por salonId + date ASC',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'date',         order: 'ASCENDING' }
       ]
     },
@@ -77,7 +77,7 @@
       col: 'appointments',
       desc: 'Citas: chequeo de conflicto por employeeId + date + status',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'employeeId',   order: 'ASCENDING' },
         { field: 'date',         order: 'ASCENDING' },
         { field: 'status',       order: 'ASCENDING' }
@@ -87,7 +87,7 @@
       col: 'appointments',
       desc: 'Nóminas: citas completadas por empleado en período (date ASC)',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'employeeId',   order: 'ASCENDING' },
         { field: 'status',       order: 'ASCENDING' },
         { field: 'date',         order: 'ASCENDING' }
@@ -97,7 +97,7 @@
       col: 'appointments',
       desc: 'Notificaciones: citas por source=booking_link + createdAt DESC',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'source',       order: 'ASCENDING' },
         { field: 'createdAt',    order: 'DESCENDING' }
       ]
@@ -106,7 +106,7 @@
       col: 'appointments',
       desc: 'Booking público: búsqueda por cancelCode + status',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'cancelCode',   order: 'ASCENDING' },
         { field: 'status',       order: 'ASCENDING' }
       ]
@@ -117,15 +117,15 @@
       col: 'employees',
       desc: 'Estilistas: listado ordenado por nombre',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'name',         order: 'ASCENDING' }
       ]
     },
     {
       col: 'employees',
-      desc: 'Estilistas activos: filtro por barbershopId + active',
+      desc: 'Estilistas activos: filtro por salonId + active',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'active',       order: 'ASCENDING' }
       ]
     },
@@ -135,7 +135,7 @@
       col: 'services',
       desc: 'Servicios activos ordenados por nombre',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'active',       order: 'ASCENDING' },
         { field: 'name',         order: 'ASCENDING' }
       ]
@@ -144,7 +144,7 @@
       col: 'services',
       desc: 'Servicios activos (booking público + modal citas)',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'active',       order: 'ASCENDING' }
       ]
     },
@@ -154,7 +154,7 @@
       col: 'customers',
       desc: 'Clientes: listado ordenado por nombre',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'name',         order: 'ASCENDING' }
       ]
     },
@@ -162,7 +162,7 @@
       col: 'customers',
       desc: 'Clientes: búsqueda por teléfono (booking público)',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'phone',        order: 'ASCENDING' }
       ]
     },
@@ -170,7 +170,7 @@
       col: 'customers',
       desc: 'Reportes: clientes nuevos del mes',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'createdAt',    order: 'ASCENDING' }
       ]
     },
@@ -178,9 +178,9 @@
     // ── SLOT_LOCKS ───────────────────────────────────────────────────────────
     {
       col: 'slot_locks',
-      desc: 'Locks temporales de slots: barbershopId + estilistaId + fecha',
+      desc: 'Locks temporales de slots: salonId + estilistaId + fecha',
       fields: [
-        { field: 'barbershopId', order: 'ASCENDING' },
+        { field: 'salonId', order: 'ASCENDING' },
         { field: 'estilistaId',  order: 'ASCENDING' },
         { field: 'fecha',        order: 'ASCENDING' }
       ]
@@ -188,14 +188,14 @@
 
     // ── BARBERSHOPS ──────────────────────────────────────────────────────────
     {
-      col: 'barbershops',
+      col: 'salons',
       desc: 'Admin: listado de negocios ordenado por createdAt DESC',
       fields: [
         { field: 'createdAt', order: 'DESCENDING' }
       ]
     },
     {
-      col: 'barbershops',
+      col: 'salons',
       desc: 'Booking público: buscar por token + active',
       fields: [
         { field: 'horario.bookingToken', order: 'ASCENDING' },
@@ -237,7 +237,7 @@
   console.log('   (requiere Firebase CLI y el archivo firestore.indexes.json)');
   console.log('\n');
   console.log('%c⚠️  Nota:', 'color:#e03131;font-weight:bold',
-    'Los índices de 1 campo (solo barbershopId sin .orderBy) los crea Firestore automáticamente.\n' +
+    'Los índices de 1 campo (solo salonId sin .orderBy) los crea Firestore automáticamente.\n' +
     'Solo necesitas crear los índices COMPUESTOS listados arriba.');
 
   // Abrir todos los links automáticamente (usar con cuidado; el navegador puede bloquear pop-ups)

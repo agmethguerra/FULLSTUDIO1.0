@@ -1,10 +1,10 @@
 // FullStudio — Módulo de Reportes + Facturación PDF
 
-let reportesBarbershopId = null;
+let reportesSalonId = null;
 let _reporteData = [];
 
-function initReportes(barbershopId) {
-  reportesBarbershopId = barbershopId;
+function initReportes(salonId) {
+  reportesSalonId = salonId;
   document.getElementById('exportarReporteBtn')?.addEventListener('click', exportarCSV);
   document.getElementById('generarFacturaBtn')?.addEventListener('click', generarFacturaPDF);
   document.getElementById('facturaDesde')?.addEventListener('change', actualizarVistaFactura);
@@ -13,7 +13,7 @@ function initReportes(barbershopId) {
 
 // ─── CARGA PRINCIPAL ──────────────────────────────────────────────────────────
 function loadReportes() {
-  if (!reportesBarbershopId) return;
+  if (!reportesSalonId) return;
 
   const now      = new Date();
   const startMes = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -21,7 +21,7 @@ function loadReportes() {
 
   // ── Transacciones del mes en tiempo real ────────────────────────────────────
   const unsubTx = db.collection('transactions')
-    .where('barbershopId', '==', reportesBarbershopId)
+    .where('salonId', '==', reportesSalonId)
     .where('type', '==', 'ingreso')
     .where('createdAt', '>=', startMes)
     .where('createdAt', '<',  endMes)
@@ -74,7 +74,7 @@ function loadReportes() {
 
   // ── Clientes nuevos del mes en tiempo real ──────────────────────────────────
   const unsubCli = db.collection('customers')
-    .where('barbershopId', '==', reportesBarbershopId)
+    .where('salonId', '==', reportesSalonId)
     .where('createdAt', '>=', startMes)
     .where('createdAt', '<',  endMes)
     .onSnapshot(snap => {
@@ -205,7 +205,7 @@ async function actualizarVistaFactura() {
     const endDate   = new Date(hasta + 'T23:59:59');
 
     const snap = await db.collection('transactions')
-      .where('barbershopId', '==', reportesBarbershopId)
+      .where('salonId', '==', reportesSalonId)
       .where('type', '==', 'ingreso')
       .where('createdAt', '>=', startDate)
       .where('createdAt', '<=', endDate)

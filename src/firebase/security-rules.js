@@ -1,8 +1,8 @@
 /*
- * FullStudio — Reglas de Seguridad Firestore (v2)
- * Copia este contenido en Firebase Console > Firestore > Reglas
+ * FullStudio — Reglas de Seguridad Firestore
+ * Copia el contenido de firestore.rules en Firebase Console > Firestore > Reglas
+ * O despliega con: firebase deploy --only firestore:rules
  */
-
 /*
 rules_version = '2';
 service cloud.firestore {
@@ -93,7 +93,7 @@ service cloud.firestore {
                     || isMember(resource.data.salonId)
                     || (resource.data.source == 'booking_link'
                         && salonActivo(resource.data.salonId)
-                        && request.resource.data.status    == 'cancelled'
+                        && request.resource.data.status     == 'cancelled'
                         && request.resource.data.salonId    == resource.data.salonId
                         && request.resource.data.employeeId == resource.data.employeeId);
       allow delete: if isSuperAdmin() || isOwner(resource.data.salonId);
@@ -107,10 +107,10 @@ service cloud.firestore {
     match /slot_locks/{lockId} {
       allow read:   if isSuperAdmin() || isMember(resource.data.salonId) || true;
       allow create: if salonActivo(request.resource.data.salonId)
-                    && request.resource.data.barberoId is string
-                    && request.resource.data.fecha     is string
-                    && request.resource.data.hora      is string
-                    && request.resource.data.expira    is timestamp;
+                    && request.resource.data.estilistaId is string
+                    && request.resource.data.fecha       is string
+                    && request.resource.data.hora        is string
+                    && request.resource.data.expira      is timestamp;
       allow delete: if isSuperAdmin() || isMember(resource.data.salonId) || true;
     }
 

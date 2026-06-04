@@ -1,6 +1,6 @@
 // FullStudio — Servicio de Salóns (multi-tenant)
 
-const BarbershopService = {
+const SalonService = {
 
   // Crear salón al registrarse
   async create(ownerId, data) {
@@ -9,7 +9,7 @@ const BarbershopService = {
     trialExpires.setDate(trialExpires.getDate() + 14);
     trialExpires.setHours(0, 0, 0, 0); // 00:00 del día 15
 
-    const ref = await db.collection('barbershops').add({
+    const ref = await db.collection('salons').add({
       ownerId,
       name:           data.name,
       address:        data.address  || '',
@@ -26,7 +26,7 @@ const BarbershopService = {
       email:        data.email,
       displayName:  data.displayName,
       phone:        data.phone || '',
-      barbershopId: ref.id,
+      salonId: ref.id,
       role:         'owner',
       createdAt:    firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -35,8 +35,8 @@ const BarbershopService = {
   },
 
   // Obtener salón por ID
-  async getById(barbershopId) {
-    const doc = await db.collection('barbershops').doc(barbershopId).get();
+  async getById(salonId) {
+    const doc = await db.collection('salons').doc(salonId).get();
     return doc.exists ? { id: doc.id, ...doc.data() } : null;
   },
 
@@ -44,19 +44,19 @@ const BarbershopService = {
   async getMyBarbershop(userId) {
     const userDoc = await db.collection('users').doc(userId).get();
     if (!userDoc.exists) return null;
-    const { barbershopId } = userDoc.data();
-    return this.getById(barbershopId);
+    const { salonId } = userDoc.data();
+    return this.getById(salonId);
   },
 
-  // Obtener datos del usuario (rol, barbershopId)
+  // Obtener datos del usuario (rol, salonId)
   async getUserData(userId) {
     const doc = await db.collection('users').doc(userId).get();
     return doc.exists ? { id: doc.id, ...doc.data() } : null;
   },
 
   // Actualizar salón
-  async update(barbershopId, data) {
-    await db.collection('barbershops').doc(barbershopId).update({
+  async update(salonId, data) {
+    await db.collection('salons').doc(salonId).update({
       ...data,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });

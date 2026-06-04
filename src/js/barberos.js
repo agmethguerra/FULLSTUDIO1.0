@@ -1,11 +1,11 @@
 // FullStudio — Módulo de Estilistas (soft delete, tiempo real, límite de plan, edición, foto)
 
-let estilistasBarbershopId = null;
+let estilistasSalonId = null;
 let _estilistaFotoBase64   = null;   // base64 de la foto pendiente de guardar
 let _estilistaFotoQuitada  = false;  // flag: el usuario explícitamente quitó la foto existente
 
-function initEstilistas(barbershopId) {
-  estilistasBarbershopId = barbershopId;
+function initEstilistas(salonId) {
+  estilistasSalonId = salonId;
   subscribeEstilistas();
 
   document.getElementById('addEstilistaBtn').addEventListener('click', () => {
@@ -113,7 +113,7 @@ let _allEstilistas = [];
 
 function subscribeEstilistas() {
   const unsub = db.collection('employees')
-    .where('barbershopId', '==', estilistasBarbershopId)
+    .where('salonId', '==', estilistasSalonId)
     .orderBy('name')
     .onSnapshot(snap => {
       const newIds = new Set(snap.docChanges().filter(ch => ch.type === 'added').map(ch => ch.doc.id));
@@ -243,9 +243,9 @@ async function guardarEstilista() {
       Toast.success('Estilista actualizado ✓');
     } else {
       const newData = {
-        barbershopId: estilistasBarbershopId,
+        salonId: estilistasSalonId,
         name: nombre, phone: telefono, specialty: especialidad,
-        role: 'barber', active: true,
+        role: 'estilista', active: true,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       if (photoBase64Final) newData.photoBase64 = photoBase64Final;

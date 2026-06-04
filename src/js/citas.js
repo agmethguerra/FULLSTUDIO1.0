@@ -1,12 +1,12 @@
 // FullStudio — Módulo de Citas (cliente nuevo/antiguo, visitas, contactar, tiempo real)
 
-let citasBarbershopId = null;
+let citasSalonId = null;
 let _serviciosCache   = [];
 let _estilistasCache    = [];
 let _clienteSeleccionado = null; // { id, name, phone } del cliente antiguo elegido
 
-function initCitas(barbershopId) {
-  citasBarbershopId = barbershopId;
+function initCitas(salonId) {
+  citasSalonId = salonId;
   subscribeCitas();
 
   document.getElementById('addCitaBtn').addEventListener('click', () => abrirModalCita());
@@ -60,8 +60,8 @@ async function abrirModalCita() {
   };
 
   const [servicios, estilistas] = await Promise.all([
-    getServiciosOptions(citasBarbershopId),
-    getBarb(citasBarbershopId)
+    getServiciosOptions(citasSalonId),
+    getBarb(citasSalonId)
   ]);
   _serviciosCache = servicios;
   _estilistasCache  = estilistas;
@@ -213,7 +213,7 @@ async function guardarCita() {
         return;
       }
       const nuevoRef = await db.collection('customers').add({
-        barbershopId: citasBarbershopId,
+        salonId: citasSalonId,
         name: clienteNombre, phone: '', notes: '',
         visits: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -225,7 +225,7 @@ async function guardarCita() {
     const inicioDia = new Date(fechaStr.slice(0, 10) + 'T00:00:00');
     const finDia    = new Date(fechaStr.slice(0, 10) + 'T23:59:59');
     const conflictoSnap = await db.collection('appointments')
-      .where('barbershopId', '==', citasBarbershopId)
+      .where('salonId', '==', citasSalonId)
       .where('employeeId',   '==', estilista)
       .where('date',         '>=', inicioDia)
       .where('date',         '<=', finDia)
@@ -246,7 +246,7 @@ async function guardarCita() {
     }
 
     await db.collection('appointments').add({
-      barbershopId: citasBarbershopId,
+      salonId: citasSalonId,
       clientName:   clienteNombre,
       clienteId:    clienteId || null,
       serviceId:    servicio,
@@ -277,7 +277,7 @@ function subscribeCitas() {
   // cualquier cambio de estado se refleje en la tabla inmediatamente.
   const now = new Date();
   const unsub = db.collection('appointments')
-    .where('barbershopId', '==', citasBarbershopId)
+    .where('salonId', '==', citasSalonId)
     .where('date', '>=', now)
     .orderBy('date')
     .limit(100)
@@ -292,7 +292,7 @@ function subscribeCitas() {
 async function loadCitasFallback() {
   try {
     const snap = await db.collection('appointments')
-      .where('barbershopId', '==', citasBarbershopId)
+      .where('salonId', '==', citasSalonId)
       .where('date', '>=', new Date())
       .orderBy('date').limit(100).get();
     renderCitasFromDocs(snap.docs);
@@ -402,9 +402,9 @@ async function updateCitaStatus(id, status) {
   }
 }
 
-async function getBarb(barbershopId) {
+async function getBarb(salonId) {
   const snap = await db.collection('employees')
-    .where('barbershopId', '==', barbershopId)
+    .where('salonId', '==', salonId)
     .where('active', '==', true).get();
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }

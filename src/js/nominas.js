@@ -1,6 +1,6 @@
 // FullStudio — Módulo de Nóminas por Estilista
 
-let nominasBarbershopId = null;
+let nominasSalonId = null;
 let _nominaItems        = [];
 let _nominaEstilistaNombre = '';
 let _nominaDesde        = '';
@@ -9,8 +9,8 @@ let _nominaPorcentaje   = 50;
 let _nominaTotal        = 0;
 let _nominaTotalEstilista = 0;
 
-function initNominas(barbershopId) {
-  nominasBarbershopId = barbershopId;
+function initNominas(salonId) {
+  nominasSalonId = salonId;
 
   // Fechas por defecto: mes actual
   const now  = new Date();
@@ -42,7 +42,7 @@ function initNominas(barbershopId) {
 async function cargarEstilistasSelect() {
   try {
     const snap = await db.collection('employees')
-      .where('barbershopId', '==', nominasBarbershopId)
+      .where('salonId', '==', nominasSalonId)
       .orderBy('name')
       .get();
 
@@ -89,7 +89,7 @@ async function previsualizarNomina() {
 
     // Buscar citas completadas dla estilista en ese período
     const snap = await db.collection('appointments')
-      .where('barbershopId', '==', nominasBarbershopId)
+      .where('salonId', '==', nominasSalonId)
       .where('employeeId',   '==', estilistaId)
       .where('status',       '==', 'completed')
       .where('date',         '>=', startDate)

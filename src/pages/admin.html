@@ -15,8 +15,9 @@
 <div class="app-layout">
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <a href="/index.html" class="logo">
-        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0"><rect width="36" height="36" rx="8" fill="#0a0a0a"/><text x="5" y="25" font-family="Georgia,serif" font-size="17" font-weight="400" fill="#ffffff" letter-spacing="0.5">FS</text></svg>
+     <a href="/index.html" class="logo">
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0"><rect width="36" height="36" rx="8" fill="#0a0a0a"/><text x="6" y="27" font-family="Arial" font-size="26" font-weight="700" fill="white">F</text><text x="20" y="27" font-family="serif" font-size="26"  fill="white">s</text></svg>
+        <span class="logo-text">Fullstudio</span>
       </a>
       <div class="sidebar-shop">
         <strong>Panel SuperAdmin</strong>
@@ -93,8 +94,8 @@
         <h3 style="font-size:1rem;font-weight:700;margin-bottom:16px"><i class="bi bi-pencil-square" style="margin-right:8px"></i>Cambiar plan de un negocio</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;flex-wrap:wrap">
           <div class="form-group" style="margin:0">
-            <label class="label">ID del Negocio (barbershopId)</label>
-            <input class="input" id="planBarbershopId" placeholder="pQZ75nMYaYPoT4J9LUHQ" />
+            <label class="label">ID del Negocio (salonId)</label>
+            <input class="input" id="planSalonId" placeholder="pQZ75nMYaYPoT4J9LUHQ" />
           </div>
           <div class="form-group" style="margin:0">
             <label class="label">Nuevo Plan</label>
@@ -171,7 +172,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="../firebase/config.js"></script>
 <script src="../services/auth.service.js"></script>
-<script src="../services/barbershop.service.js"></script>
+<script src="../services/salon.service.js"></script>
 <script src="../utils/helpers.js"></script>
 <script src="../utils/realtime.js"></script>
 <script src="../utils/validate.js"></script>

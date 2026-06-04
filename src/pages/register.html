@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Registrar barbería - FullStudio</title>
+  <title>Registrar salón - FullStudio</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/global.css" />
@@ -14,12 +14,19 @@
 
 <div class="auth-layout">
   <div class="auth-panel">
-    <a href="/index.html" class="logo">
-      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0"><rect width="36" height="36" rx="8" fill="#0a0a0a"/><text x="5" y="25" font-family="Georgia,serif" font-size="17" font-weight="400" fill="#ffffff" letter-spacing="0.5">FS</text></svg>
-      <span class="logo-text">Full<span class="gold">Fade</span></span>
+    <a href="#" class="logo">
+      <div class="logo-icon">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0">
+        <rect width="36" height="36" rx="8" fill="white" fill-opacity="0.1"/>
+        <rect width="36" height="36" rx="8" fill="white" fill-opacity="0.06" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+        <text x="6" y="27" font-family="Arial" font-size="26" font-weight="700" fill="white">F</text>
+        <text x="20" y="27" font-family="serif" font-size="26" fill="white">s</text>
+      </svg>
+      </div>
+      <span class="logo-text">FullStudio</span>
     </a>
     <div class="auth-panel-content">
-      <blockquote class="auth-quote">"Empieza hoy.<br/>Tu barbería lo merece."</blockquote>
+      <blockquote class="auth-quote">"Empieza hoy.<br/>Tu salón lo merece."</blockquote>
       <ul class="auth-perks">
         <li><i class="bi bi-check-circle-fill"></i> Control de caja diario</li>
         <li><i class="bi bi-check-circle-fill"></i> Agenda de citas</li>
@@ -72,7 +79,7 @@
         </div>
         <div class="form-group">
           <label class="label" for="email">Correo electrónico</label>
-          <input class="input" type="email" id="email" placeholder="correo@barberia.com" autocomplete="email" />
+          <input class="input" type="email" id="email" placeholder="correo@salon.com" autocomplete="email" />
         </div>
         <div class="form-group">
           <label class="label" for="password">Contraseña</label>
@@ -105,7 +112,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="../firebase/config.js"></script>
 <script src="../services/auth.service.js"></script>
-<script src="../services/barbershop.service.js"></script>
+<script src="../services/salon.service.js"></script>
 <script src="../utils/helpers.js"></script>
 <script>
   redirectIfAuth();
@@ -123,7 +130,7 @@
 
   document.getElementById('step1Btn').addEventListener('click', () => {
     const name = document.getElementById('shopName').value.trim();
-    if (!name) { showError('El nombre de la barbería es obligatorio.'); return; }
+    if (!name) { showError('El nombre del salón es obligatorio.'); return; }
     hideError();
     shopData.name    = name;
     shopData.phone   = document.getElementById('shopPhone').value.trim();
@@ -174,7 +181,7 @@
     let ultimoError;
     for (let i = 1; i <= maxIntentos; i++) {
       try {
-        await BarbershopService.create(user.uid, data);
+        await SalonService.create(user.uid, data);
         return; // éxito
       } catch (err) {
         ultimoError = err;

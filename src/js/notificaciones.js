@@ -1,15 +1,15 @@
 // FullStudio — Módulo de Notificaciones (citas del link público)
 
-let _notifBarbershopId = null;
+let _notifSalonId = null;
 let _notifLeidas = new Set();
 let _notifPanelOpen = false;
 
-function initNotificaciones(barbershopId) {
-  _notifBarbershopId = barbershopId;
+function initNotificaciones(salonId) {
+  _notifSalonId = salonId;
 
   // Cargar IDs ya leídos de localStorage
   try {
-    const stored = localStorage.getItem(`fullfade_notif_leidas_${barbershopId}`);
+    const stored = localStorage.getItem(`fullfade_notif_leidas_${salonId}`);
     if (stored) _notifLeidas = new Set(JSON.parse(stored));
   } catch(e) {}
 
@@ -32,7 +32,7 @@ function subscribeNotificaciones() {
   desde.setHours(desde.getHours() - 48);
 
   const unsub = db.collection('appointments')
-    .where('barbershopId', '==', _notifBarbershopId)
+    .where('salonId', '==', _notifSalonId)
     .where('source', '==', 'booking_link')
     .where('createdAt', '>=', desde)
     .orderBy('createdAt', 'desc')
@@ -159,7 +159,7 @@ function marcarTodasLeidas() {
 function guardarLeidas() {
   try {
     localStorage.setItem(
-      `fullfade_notif_leidas_${_notifBarbershopId}`,
+      `fullfade_notif_leidas_${_notifSalonId}`,
       JSON.stringify([..._notifLeidas])
     );
   } catch(e) {}

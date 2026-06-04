@@ -49,17 +49,17 @@ const PLANS = {
 
 let _currentPlan    = 'trial';
 let _planExpiresAt  = null;
-let _barbershopName = 'Mi Barbería';
+let _salonName = 'Mi Salón';
 
-function setPlanContext(barbershop) {
-  _currentPlan    = barbershop?.plan || 'trial';
-  _planExpiresAt  = barbershop?.planExpiresAt || null;
-  _barbershopName = barbershop?.name || 'Mi Barbería';
+function setPlanContext(salon) {
+  _currentPlan    = salon?.plan || 'trial';
+  _planExpiresAt  = salon?.planExpiresAt || null;
+  _salonName = salon?.name || 'Mi Salón';
 }
 
 function getPlan()     { return PLANS[_currentPlan] || PLANS.trial; }
 function getPlanName() { return getPlan().label; }
-function getShopName() { return _barbershopName; }
+function getShopName() { return _salonName; }
 
 function isPlanActive() {
   if (_currentPlan === 'demo') return true;

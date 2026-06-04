@@ -3,8 +3,8 @@
 const DIAS_KEY = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
 
 // Estado global del wizard
-let _barbershopId  = null;
-let _barbershopData= null;
+let _salonId  = null;
+let _salonData= null;
 let _horario       = null;
 let _estilistas      = [];
 let _servicios     = [];
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     // Buscar barbershop por token
-    const snap = await db.collection('barbershops')
+    const snap = await db.collection('salons')
       .where('horario.bookingToken', '==', token)
       .where('active', '==', true)
       .limit(1)
@@ -42,22 +42,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (snap.empty) { showError(); return; }
 
     const doc         = snap.docs[0];
-    _barbershopId     = doc.id;
-    _barbershopData   = { id: doc.id, ...doc.data() };
-    _horario          = _barbershopData.horario || null;
+    _salonId     = doc.id;
+    _salonData   = { id: doc.id, ...doc.data() };
+    _horario          = _salonData.horario || null;
 
     // Nombre del negocio en el header
-    document.getElementById('bookShopName').textContent = _barbershopData.name || 'Salón';
-    document.title = `Agendar cita - ${_barbershopData.name || 'Salón'}`;
+    document.getElementById('bookShopName').textContent = _salonData.name || 'Salón';
+    document.title = `Agendar cita - ${_salonData.name || 'Salón'}`;
 
     // Cargar estilistas y servicios en paralelo
     const [bSnap, sSnap] = await Promise.all([
       db.collection('employees')
-        .where('barbershopId', '==', _barbershopId)
+        .where('salonId', '==', _salonId)
         .where('active', '==', true)
         .get(),
       db.collection('services')
-        .where('barbershopId', '==', _barbershopId)
+        .where('salonId', '==', _salonId)
         .where('active', '==', true)
         .get()
     ]);
@@ -273,7 +273,7 @@ async function loadSlots() {
   try {
     // Citas ya confirmadas
     const snap = await db.collection('appointments')
-      .where('barbershopId', '==', _barbershopId)
+      .where('salonId', '==', _salonId)
       .where('employeeId',   '==', sel.estilistaId)
       .where('date',         '>=', inicio)
       .where('date',         '<=', fin)
@@ -291,7 +291,7 @@ async function loadSlots() {
     // Locks temporales activos de otros usuarios (no expirados)
     const ahora = new Date();
     const lockSnap = await db.collection('slot_locks')
-      .where('barbershopId', '==', _barbershopId)
+      .where('salonId', '==', _salonId)
       .where('estilistaId',    '==', sel.estilistaId)
       .where('fecha',        '==', sel.fechaStr)
       .get();
@@ -391,7 +391,7 @@ async function _colocarLock(hora) {
   try {
     const expira = new Date(Date.now() + 3 * 60 * 1000); // 3 minutos
     const ref = await db.collection('slot_locks').add({
-      barbershopId: _barbershopId,
+      salonId: _salonId,
       estilistaId:    sel.estilistaId,
       fecha:        sel.fechaStr,
       hora:         hora,
@@ -481,7 +481,7 @@ async function confirmarCita() {
     const inicio = new Date(sel.fechaStr + 'T00:00:00');
     const fin    = new Date(sel.fechaStr + 'T23:59:59');
     const check  = await db.collection('appointments')
-      .where('barbershopId', '==', _barbershopId)
+      .where('salonId', '==', _salonId)
       .where('employeeId',   '==', sel.estilistaId)
       .where('date',         '>=', inicio)
       .where('date',         '<=', fin)
@@ -509,7 +509,7 @@ async function confirmarCita() {
     // Buscar o crear cliente
     let clienteId = null;
     const cliSnap = await db.collection('customers')
-      .where('barbershopId', '==', _barbershopId)
+      .where('salonId', '==', _salonId)
       .where('phone', '==', telefono)
       .limit(1)
       .get();
@@ -518,7 +518,7 @@ async function confirmarCita() {
       clienteId = cliSnap.docs[0].id;
     } else {
       const cliRef = await db.collection('customers').add({
-        barbershopId: _barbershopId,
+        salonId: _salonId,
         name:         nombre,
         phone:        telefono,
         notes:        notas,
@@ -538,7 +538,7 @@ async function confirmarCita() {
     const barData = _estilistas.find(b => b.id === sel.estilistaId);
 
     const apptRef = await db.collection('appointments').add({
-      barbershopId:  _barbershopId,
+      salonId:  _salonId,
       clientName:    nombre,
       clienteId:     clienteId,
       clientPhone:   telefono,
@@ -598,7 +598,7 @@ function mostrarExito(nombre, telefono, srv, bar, fecha, apptId, cancelCode) {
   `;
 
   // Link de WhatsApp al negocio
-  const phone = (_barbershopData.phone||'').replace(/\D/g,'');
+  const phone = (_salonData.phone||'').replace(/\D/g,'');
   const waMsg = encodeURIComponent(
     `Hola, acabo de agendar una cita:\n` +
     `- Nombre: ${nombre}\n- Servicio: ${srv?.name}\n- Estilista: ${bar?.name}\n` +
@@ -687,7 +687,7 @@ async function buscarCitaPorCodigo() {
 
   try {
     const snap = await db.collection('appointments')
-      .where('barbershopId', '==', _barbershopId)
+      .where('salonId', '==', _salonId)
       .where('cancelCode',   '==', codigo)
       .where('status',       '==', 'scheduled')
       .limit(1)

@@ -1,12 +1,12 @@
 // FullStudio — Módulo de Clientes (tiempo real + editar + contactar + visitas)
 
-let clientesBarbershopId = null;
+let clientesSalonId = null;
 let _allClientes = [];
 let _editingClienteId = null;
 let _newClienteIds = new Set();
 
-function initClientes(barbershopId) {
-  clientesBarbershopId = barbershopId;
+function initClientes(salonId) {
+  clientesSalonId = salonId;
   subscribeClientes();
 
   document.getElementById('addClienteBtn').addEventListener('click', () => abrirModalCliente());
@@ -37,7 +37,7 @@ function abrirModalCliente(clienteId = null) {
 // ─── Suscripción tiempo real ──────────────────────────────────────────────────
 function subscribeClientes() {
   const unsub = db.collection('customers')
-    .where('barbershopId', '==', clientesBarbershopId)
+    .where('salonId', '==', clientesSalonId)
     .orderBy('name')
     .onSnapshot(snap => {
       _allClientes   = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -148,7 +148,7 @@ async function guardarCliente() {
       Toast.success('Cliente actualizado ✓');
     } else {
       await db.collection('customers').add({
-        barbershopId: clientesBarbershopId,
+        salonId: clientesSalonId,
         name: nombre, phone: telefono, notes: notas,
         visits: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FullStudio - Software de Gestión para Salones de Belleza</title>
   <meta name="description" content="Agenda citas, gestiona estilistas, controla tu caja y genera nóminas. La plataforma diseñada para salones de belleza colombianos." />
-  <link rel="shortcut icon" href="/src/assets/favicon.svg" type="image/x-icon">
+  <link rel="shortcut icon" href="./src/assets/favicon.svg" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -15,6 +15,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
+      --white:   #ffffff;
       --cream:   #ffffff;
       --cream2:  #f8f9fa;
       --cream3:  #dee2e6;
@@ -25,7 +26,7 @@
       --accent2: #333333;
       --dark:    #0a0a0a;
       --display: 'Cormorant Garamond', Georgia, serif;
-      --body:    'Jost', system-ui, sans-serif;
+      --body:    'DM Sans', system-ui, sans-serif;
       --r: 10px;
       --t: 0.2s ease;
     }
@@ -56,9 +57,10 @@
     }
     .logo-icon svg { display: block; }
     .logo-text {
-      font-family: var(--display);
-      font-size: 1.45rem; font-weight: 500;
-      color: #ffffff; letter-spacing: 0.05em;
+      font-family: var(--body);
+      font-size: 1.4rem; font-weight: 700;
+      color: var(--white); line-height: 1;
+      letter-spacing: 0.01em;
     }
     .logo-text em { font-style: italic; color: #ffffff; }
     .nav-links { display: flex; gap: 32px; flex: 1; }
@@ -328,9 +330,14 @@
   <div class="nav-inner">
     <a href="#" class="logo">
       <div class="logo-icon">
-        <svg width="20" height="20" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="8" fill="#0a0a0a"/><text x="5" y="25" font-family="Georgia,serif" font-size="17" fill="#ffffff">FS</text></svg>
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0">
+        <rect width="36" height="36" rx="8" fill="white" fill-opacity="0.1"/>
+        <rect width="36" height="36" rx="8" fill="white" fill-opacity="0.06" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+        <text x="6" y="27" font-family="Arial" font-size="26" font-weight="700" fill="white">F</text>
+        <text x="20" y="27" font-family="serif" font-size="26" fill="white">s</text>
+      </svg>
       </div>
-      <span class="logo-text">Full<em>Studio</em></span>
+      <span class="logo-text">FullStudio</span>
     </a>
     <div class="nav-links">
       <a href="#features">Funciones</a>

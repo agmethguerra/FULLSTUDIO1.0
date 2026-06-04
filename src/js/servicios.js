@@ -1,10 +1,10 @@
 // FullStudio — Módulo de Servicios (tiempo real + validaciones + límite de plan)
 
-let serviciosBarbershopId = null;
+let serviciosSalonId = null;
 let _allServicios = [];
 
-function initServicios(barbershopId) {
-  serviciosBarbershopId = barbershopId;
+function initServicios(salonId) {
+  serviciosSalonId = salonId;
   subscribeServicios();
 
   document.getElementById('addServicioBtn').addEventListener('click', () => {
@@ -23,7 +23,7 @@ function initServicios(barbershopId) {
 
 function subscribeServicios() {
   const unsub = db.collection('services')
-    .where('barbershopId', '==', serviciosBarbershopId)
+    .where('salonId', '==', serviciosSalonId)
     .where('active', '==', true)
     .orderBy('name')
     .onSnapshot(snap => {
@@ -86,7 +86,7 @@ async function guardarServicio() {
   btn.disabled = true; btn.innerHTML = '<span class="loader" style="width:14px;height:14px;border-width:2px"></span> Guardando...';
   try {
     await db.collection('services').add({
-      barbershopId: serviciosBarbershopId,
+      salonId: serviciosSalonId,
       name: nombre, price: parseFloat(precioV), duration: parseInt(duracionV),
       active: true, createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -104,9 +104,9 @@ async function eliminarServicio(id) {
   } catch(err) { Toast.error('Error al eliminar.'); }
 }
 
-async function getServiciosOptions(barbershopId) {
+async function getServiciosOptions(salonId) {
   const snap = await db.collection('services')
-    .where('barbershopId', '==', barbershopId)
+    .where('salonId', '==', salonId)
     .where('active', '==', true)
     .get();
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));

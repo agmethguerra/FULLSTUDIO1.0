@@ -1,6 +1,6 @@
 // FullStudio — Módulo de Horarios y Configuración de Agenda Pública
 
-let horariosBarbershopId = null;
+let horariosSalonId = null;
 let _horariosData = null;
 
 const DIAS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
@@ -19,8 +19,8 @@ const HORARIO_DEFAULT = {
   bookingToken: null
 };
 
-function initHorarios(barbershopId) {
-  horariosBarbershopId = barbershopId;
+function initHorarios(salonId) {
+  horariosSalonId = salonId;
   loadHorarios();
   document.getElementById('guardarHorariosBtn')?.addEventListener('click', guardarHorarios);
   document.getElementById('copiarLinkBtn')?.addEventListener('click', copiarLinkPublico);
@@ -28,14 +28,14 @@ function initHorarios(barbershopId) {
 
 async function loadHorarios() {
   try {
-    const snap = await db.collection('barbershops').doc(horariosBarbershopId).get();
+    const snap = await db.collection('salons').doc(horariosSalonId).get();
     const data = snap.data();
     _horariosData = data.horario || { ...HORARIO_DEFAULT };
 
     // Generar token si no existe
     if (!_horariosData.bookingToken) {
       _horariosData.bookingToken = generarToken();
-      await db.collection('barbershops').doc(horariosBarbershopId).update({
+      await db.collection('salons').doc(horariosSalonId).update({
         'horario.bookingToken': _horariosData.bookingToken
       });
     }
@@ -48,7 +48,7 @@ async function loadHorarios() {
 }
 
 function generarToken() {
-  // Token de 12 chars alfanumérico - no expone el barbershopId
+  // Token de 12 chars alfanumérico - no expone el salonId
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
   let token = '';
   for (let i = 0; i < 12; i++) {
@@ -167,7 +167,7 @@ async function guardarHorarios() {
       horario[dia] = { abierto, apertura, cierre };
     });
 
-    await db.collection('barbershops').doc(horariosBarbershopId).update({ horario });
+    await db.collection('salons').doc(horariosSalonId).update({ horario });
     _horariosData = horario;
     Toast.success('Horarios guardados ✓');
   } catch(err) {

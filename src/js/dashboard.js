@@ -2,12 +2,12 @@
 
 let currentUser = null;
 let userData    = null;
-let barbershop  = null;
+let salon  = null;
 
 // Reintenta leer el doc del usuario hasta 5 veces (para nuevos registros)
 async function retryGetUserData(uid, maxTries = 5) {
   for (let i = 1; i <= maxTries; i++) {
-    const data = await BarbershopService.getUserData(uid);
+    const data = await SalonService.getUserData(uid);
     if (data) return data;
     if (i < maxTries) {
       // Espera progresiva: 400ms, 800ms, 1200ms, 1600ms
@@ -25,21 +25,21 @@ requireAuth(async (user) => {
     // Firestore termine de escribir el documento users/{uid} al registrarse.
     userData = await retryGetUserData(user.uid);
 
-    // Superadmin — redirigir ANTES de verificar barbershopId
+    // Superadmin — redirigir ANTES de verificar salonId
     if (userData?.role === 'superadmin') {
       window.location.href = '/src/pages/admin.html';
       return;
     }
 
-    if (!userData || !userData.barbershopId) {
+    if (!userData || !userData.salonId) {
       mostrarPantallaRecuperacion(user);
       return;
     }
 
-    barbershop = await BarbershopService.getById(userData.barbershopId);
+    salon = await SalonService.getById(userData.salonId);
 
     // Contexto de plan
-    setPlanContext(barbershop);
+    setPlanContext(salon);
 
     // Mostrar badge de plan en sidebar
     const planEl = document.getElementById('sidebarPlan');
@@ -50,8 +50,8 @@ requireAuth(async (user) => {
     }
 
     // Alerta si el plan expira pronto (≤3 días)
-    if (barbershop?.planExpiresAt) {
-      const exp = barbershop.planExpiresAt.toDate ? barbershop.planExpiresAt.toDate() : new Date(barbershop.planExpiresAt);
+    if (salon?.planExpiresAt) {
+      const exp = salon.planExpiresAt.toDate ? salon.planExpiresAt.toDate() : new Date(salon.planExpiresAt);
       const diffDays = Math.ceil((exp - new Date()) / 86400000);
       if (diffDays <= 3 && diffDays >= 0) {
         Toast.info(`⚠️ Tu plan vence en ${diffDays} día(s). Renueva para no perder acceso.`);
@@ -59,7 +59,7 @@ requireAuth(async (user) => {
     }
 
     document.getElementById('shopName').textContent =
-      barbershop?.name || 'Mi Salón';
+      salon?.name || 'Mi Salón';
     document.getElementById('userName').textContent =
       user.displayName || user.email;
     document.getElementById('userInitials').textContent =
@@ -68,7 +68,7 @@ requireAuth(async (user) => {
       new Intl.DateTimeFormat('es-CO', { weekday:'long', day:'numeric', month:'long' }).format(new Date());
 
     // Mostrar teléfono del owner como método de contacto en sidebar
-    const ownerPhone = userData.phone || barbershop?.phone || '';
+    const ownerPhone = userData.phone || salon?.phone || '';
     const contactEl  = document.getElementById('ownerContact');
     if (contactEl && ownerPhone) {
       const clean = ownerPhone.replace(/\D/g,'');
@@ -104,18 +104,18 @@ requireAuth(async (user) => {
     // Iniciar temporizador de inactividad (1 hora = 3600000 ms)
     initInactivityTimer();
 
-    initCaja(userData.barbershopId);
-    initClientes(userData.barbershopId);
-    initEstilistas(userData.barbershopId);
-    initServicios(userData.barbershopId);
-    initCitas(userData.barbershopId);
-    initReportes(userData.barbershopId);
-    initSuscripcion(barbershop);
-    initNominas(userData.barbershopId);
-    initHorarios(userData.barbershopId);
-    initNotificaciones(userData.barbershopId);
-    subscribeDashboardKPIs(userData.barbershopId);
-    subscribePlanChanges(userData.barbershopId);
+    initCaja(userData.salonId);
+    initClientes(userData.salonId);
+    initEstilistas(userData.salonId);
+    initServicios(userData.salonId);
+    initCitas(userData.salonId);
+    initReportes(userData.salonId);
+    initSuscripcion(salon);
+    initNominas(userData.salonId);
+    initHorarios(userData.salonId);
+    initNotificaciones(userData.salonId);
+    subscribeDashboardKPIs(userData.salonId);
+    subscribePlanChanges(userData.salonId);
 
   } catch(err) {
     console.error('Error cargando datos:', err);
@@ -167,7 +167,7 @@ function mostrarPantallaRecuperacion(user) {
     btn.innerHTML = '<span class="loader" style="width:16px;height:16px;border-width:2px;vertical-align:middle"></span> Guardando...';
     try {
       if (user.displayName !== displayName) await user.updateProfile({ displayName });
-      await BarbershopService.create(user.uid, { name:shopName, email:user.email, displayName, phone, address:'' });
+      await SalonService.create(user.uid, { name:shopName, email:user.email, displayName, phone, address:'' });
       window.location.reload();
     } catch(err) {
       errEl.textContent = 'Error al guardar. Verifica tu conexión.';
@@ -251,14 +251,14 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 });
 
 // ─── KPIs en tiempo real ──────────────────────────────────────────────────────
-function subscribeDashboardKPIs(barbershopId) {
+function subscribeDashboardKPIs(salonId) {
   const today    = new Date();
   const startDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const endDay   = new Date(startDay.getTime() + 86400000);
 
   // Ingresos de hoy
   const unsubTx = db.collection('transactions')
-    .where('barbershopId', '==', barbershopId)
+    .where('salonId', '==', salonId)
     .where('type', '==', 'ingreso')
     .where('createdAt', '>=', startDay)
     .where('createdAt', '<', endDay)
@@ -283,7 +283,7 @@ function subscribeDashboardKPIs(barbershopId) {
 
   // Citas de hoy
   const unsubCitas = db.collection('appointments')
-    .where('barbershopId', '==', barbershopId)
+    .where('salonId', '==', salonId)
     .where('date', '>=', startDay)
     .where('date', '<', endDay)
     .onSnapshot(snap => {
@@ -293,7 +293,7 @@ function subscribeDashboardKPIs(barbershopId) {
 
   // Estilistas activos
   const unsubBar = db.collection('employees')
-    .where('barbershopId', '==', barbershopId)
+    .where('salonId', '==', salonId)
     .where('active', '==', true)
     .onSnapshot(snap => {
       document.getElementById('kpi-estilistas').textContent = snap.size;
@@ -302,7 +302,7 @@ function subscribeDashboardKPIs(barbershopId) {
 
   // Clientes
   const unsubCli = db.collection('customers')
-    .where('barbershopId', '==', barbershopId)
+    .where('salonId', '==', salonId)
     .onSnapshot(snap => {
       document.getElementById('kpi-clientes').textContent = snap.size;
     }, ()=>{});
@@ -391,8 +391,8 @@ function initInactivityTimer() {
 
 // ─── Listener de cambios de plan en tiempo real ──────────────────────────────
 // Si el superadmin cambia el plan, la UI se actualiza sin recargar
-function subscribePlanChanges(barbershopId) {
-  const unsub = db.collection('barbershops').doc(barbershopId)
+function subscribePlanChanges(salonId) {
+  const unsub = db.collection('salons').doc(salonId)
     .onSnapshot(snap => {
       if (!snap.exists) return;
       const data = snap.data();
