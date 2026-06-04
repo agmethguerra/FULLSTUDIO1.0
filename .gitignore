@@ -1,6 +1,3 @@
-# Firebase credentials — NO subir al repositorio
-src/firebase/config.js
-
 # macOS
 .DS_Store
 __MACOSX/
